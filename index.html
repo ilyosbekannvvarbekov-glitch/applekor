@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Apple Kor — Katalog</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{--navy:#0E1330;--navy2:#18204a;--card:#1a2250;--yellow:#FFE14D;--green:#3EE6A8;--text:#fff;--muted:#aeb4d6}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--navy);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--navy) 80%,rgba(14,19,48,0));padding:16px 16px 10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:40px;height:40px;border-radius:12px;background:var(--yellow);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px}
+  .brand h1{margin:0;font-size:20px;letter-spacing:.02em}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .chips{display:flex;gap:8px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
+  .chip{border:0;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;background:var(--card);color:var(--text);white-space:nowrap}
+  .chip.on{background:var(--yellow);color:var(--navy)}
+  .search{margin-top:10px;width:100%;border:0;border-radius:12px;padding:11px 14px;font-size:15px;background:var(--card);color:var(--text);outline:none}
+  .search::placeholder{color:var(--muted)}
+  main{padding:6px 12px 90px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{background:var(--card);border-radius:16px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+  .card .ph{aspect-ratio:3/4;background:#0b0f26 center/cover no-repeat;position:relative}
+  .badge{position:absolute;left:8px;top:8px;background:var(--yellow);color:var(--navy);font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px}
+  .card .info{padding:10px 10px 12px}
+  .card h3{margin:0;font-size:15px;line-height:1.2}
+  .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.1)}
+  .tag.g{background:rgba(62,230,168,.18);color:var(--green)}
+  .price{margin-top:8px;font-weight:800;font-size:15px;color:var(--yellow)}
+  .price.ask{color:var(--muted);font-weight:700;font-size:13px}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+  /* detail sheet */
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.2s;z-index:10}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--navy2);border-radius:22px 22px 0 0;transform:translateY(100%);transition:.25s;z-index:11;padding-bottom:24px}
+  .open .sheet-bg{opacity:1;pointer-events:auto}
+  .open .sheet{transform:none}
+  .sheet img{width:100%;display:block;max-height:58vh;object-fit:cover}
+  .sheet .body{padding:16px}
+  .sheet h2{margin:0;font-size:22px}
+  .rows{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row{background:rgba(255,255,255,.06);border-radius:12px;padding:10px}
+  .row b{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .row span{font-size:15px;font-weight:700}
+  .extra{margin-top:12px;color:var(--green);font-weight:700;font-size:14px}
+  .big-price{margin-top:12px;font-size:22px;font-weight:900;color:var(--yellow)}
+  .btn{margin-top:16px;width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;background:var(--yellow);color:var(--navy)}
+  .close{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">AK</div>
+    <div><h1>Apple Kor</h1><p id="slogan"></p></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <input class="search" id="q" type="search">
+</header>
+<main id="grid"></main>
+
+<div id="wrap">
+  <div class="sheet-bg" onclick="closeSheet()"></div>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0E1330'); tg.setBackgroundColor('#0E1330'); } catch (e) {} }
+
+const params = new URLSearchParams(location.search);
+const L = (params.get('lang') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code === 'ru' ? 'ru' : 'uz')) === 'ru' ? 'ru' : 'uz';
+const TX = {
+  uz: {slogan: "🇰🇷 Koreyadan, birinchi qo'ldan · 100% tekshirilgan", all: "Hammasi", search: "Qidirish: iPhone 13, 256GB...",
+       mem: "Xotira", bat: "Batareya", color: "Rang", price: "Narx", ask: "Narxini so'rang", order: "🛒 Buyurtma berish",
+       empty: "Hech narsa topilmadi", sent: "Buyurtma yuborildi ✅"},
+  ru: {slogan: "🇰🇷 Из Кореи, первые руки · 100% проверены", all: "Все", search: "Поиск: iPhone 13, 256GB...",
+       mem: "Память", bat: "Батарея", color: "Цвет", price: "Цена", ask: "Цену уточняйте", order: "🛒 Заказать",
+       empty: "Ничего не найдено", sent: "Заказ отправлен ✅"}
+}[L];
+document.getElementById('slogan').textContent = TX.slogan;
+document.getElementById('q').placeholder = TX.search;
+
+let DATA = {categories: [], products: []}, cat = 'all';
+const esc = s => String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function chips() {
+  const list = [{id: 'all', uz: TX.all, ru: TX.all}, ...DATA.categories];
+  document.getElementById('chips').innerHTML = list.map(c =>
+    `<button class="chip ${c.id === cat ? 'on' : ''}" onclick="setCat('${c.id}')">${esc(c[L])}</button>`).join('');
+}
+function setCat(c) { cat = c; chips(); render(); if (tg) tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); }
+
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const items = DATA.products.filter(p => (cat === 'all' || p.category === cat) &&
+    (!q || `${p.name} ${p.memory} ${p.color}`.toLowerCase().includes(q)));
+  const g = document.getElementById('grid');
+  if (!items.length) { g.innerHTML = `<div class="empty">${TX.empty}</div>`; return; }
+  g.innerHTML = items.map(p => {
+    const first = (p['extra_' + L] || '').split(' · ')[0];
+    const badge = /mavjud|наличии|karob|короб/i.test(first) ? `<span class="badge">${esc(first)}</span>` : '';
+    return `<div class="card" onclick="openSheet('${p.id}')">
+      <div class="ph" style="background-image:url('${esc(p.image)}')">${badge}</div>
+      <div class="info"><h3>${esc(p.name)}</h3>
+        <div class="meta"><span class="tag">${esc(p.memory)}</span>${p.battery ? `<span class="tag g">🔋 ${esc(p.battery)}</span>` : ''}</div>
+        <div class="price ${p.price ? '' : 'ask'}">${p.price ? esc(p.price) : TX.ask}</div>
+      </div></div>`;
+  }).join('');
+}
+
+let current = null;
+function openSheet(id) {
+  const p = DATA.products.find(x => x.id === id); if (!p) return; current = p;
+  document.getElementById('sheet').innerHTML = `
+    <button class="close" onclick="closeSheet()">✕</button>
+    <img src="${esc(p.image)}" alt="">
+    <div class="body"><h2>${esc(p.name)}</h2>
+      <div class="rows">
+        <div class="row"><b>${TX.mem}</b><span>${esc(p.memory)}</span></div>
+        ${p.battery ? `<div class="row"><b>${TX.bat}</b><span>${esc(p.battery)}</span></div>` : ''}
+        ${p.color ? `<div class="row" style="grid-column:1/-1"><b>${TX.color}</b><span>${esc(p.color)}</span></div>` : ''}
+      </div>
+      <div class="extra">✅ ${esc(p['extra_' + L])}</div>
+      <div class="big-price">${p.price ? esc(p.price) : `<span style="color:var(--muted);font-size:16px">${TX.ask}</span>`}</div>
+      <button class="btn" onclick="order()">${TX.order}</button>
+    </div>`;
+  document.getElementById('wrap').classList.add('open');
+  if (tg) { tg.BackButton.show(); }
+}
+function closeSheet() { document.getElementById('wrap').classList.remove('open'); current = null; if (tg) tg.BackButton.hide(); }
+if (tg) tg.BackButton.onClick(closeSheet);
+
+function order() {
+  if (!current) return;
+  const payload = JSON.stringify({action: 'order', pid: current.id});
+  if (tg && tg.initData !== undefined && tg.sendData) {
+    try { tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
+    tg.sendData(payload);  // bot buyurtmani qabul qiladi, oyna yopiladi
+  } else {
+    alert(TX.sent + '\n' + payload);
+  }
+}
+
+document.getElementById('q').addEventListener('input', render);
+fetch('products.json?v=' + Date.now()).then(r => r.json()).then(d => { DATA = d; chips(); render(); })
+  .catch(() => { document.getElementById('grid').innerHTML = `<div class="empty">⚠️ products.json</div>`; });
+</script>
+</body>
+</html>

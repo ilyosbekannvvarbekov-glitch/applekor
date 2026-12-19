@@ -538,8 +538,8 @@ async def service(m: Message):
 @router.message(F.text.in_(all_texts("btn_address")))
 async def address(m: Message):
     uid, L, s = m.from_user.id, lang_of(m.from_user.id), DATA["shop"]
-    txt = (f"{t(uid, 'address_title')}\n{s[f'address_{L}']}\n\n"
-           f"{t(uid, 'hours')}: {s[f'hours_{L}']}\n"
+    txt = (f"{t(uid, 'address_title')}\n{s[f'address_{L}']}\n\n" +
+           (f"{t(uid, 'hours')}: {s[f'hours_{L}']}\n" if s.get(f"hours_{L}") and "__" not in s[f"hours_{L}"] else "") +
            f"{t(uid, 'phones')}: " + ", ".join(s["phones"]) +
            f"\n\n📢 {s['channel']}\n📸 {s['instagram']}")
     await m.answer(txt, disable_web_page_preview=True)

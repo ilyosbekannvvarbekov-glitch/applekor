@@ -5,6 +5,7 @@ Har bir foydalanuvchining ma'lumotlari alohida (SQLite).
 import asyncio
 import logging
 import os
+import re
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -50,10 +51,12 @@ CREATE TABLE IF NOT EXISTS habit_log(habit_id INTEGER, day TEXT, PRIMARY KEY(hab
 CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, day TEXT,
     title TEXT, done INTEGER DEFAULT 0);
 """)
-try:
-    DB.execute("ALTER TABLE users ADD COLUMN subscribed INTEGER DEFAULT 0")
-except sqlite3.OperationalError:
-    pass
+for _sql in ("ALTER TABLE users ADD COLUMN subscribed INTEGER DEFAULT 0",
+             "ALTER TABLE tasks ADD COLUMN remind TEXT"):
+    try:
+        DB.execute(_sql)
+    except sqlite3.OperationalError:
+        pass
 DB.commit()
 
 
@@ -160,7 +163,7 @@ def today_view(uid):
         rows.append([InlineKeyboardButton(text="— Vazifalar —", callback_data="noop")])
         for t in ts:
             rows.append([
-                InlineKeyboardButton(text=f"{'✅' if t['done'] else '⬜'} {t['title']}", callback_data=f"t:{t['id']}"),
+                InlineKeyboardButton(text=f"{'✅' if t['done'] else '⬜'} {t['title']}" + (f" ⏰{t['remind']}" if t['remind'] and not t['done'] else ""), callback_data=f"t:{t['id']}"),
                 InlineKeyboardButton(text="🗑", callback_data=f"td:{t['id']}"),
             ])
     if not hs and not ts:
@@ -280,6 +283,20 @@ class SubGate:
             await event.answer()
 
 
+TIME_RE = re.compile(r"(?:^|\s)(?:soat\s*)?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s|$|[,;])", re.I)
+
+
+def split_time(text: str):
+    """'Avtomaktab 15:00' -> ('Avtomaktab', '15:00')"""
+    m = TIME_RE.search(text)
+    if not m:
+        return text.strip(), None
+    t = f"{int(m.group(1)):02d}:{m.group(2)}"
+    rest = (text[:m.start()] + " " + text[m.end():]).strip(" -—,;")
+    rest = re.sub(r"\s+([,;])", r"\1", re.sub(r"\s{2,}", " ", rest))
+    return (rest or text.strip()), t
+
+
 # ================= Handlerlar =================
 router = Router()
 
@@ -370,7 +387,8 @@ async def menu(m: Message, state: FSMContext):
 async def ask_task(m: Message, state: FSMContext):
     await state.set_state(AddTask.text)
     await m.answer("✍️ Vazifani yozing.\nBir nechta bo'lsa, har birini yangi qatorga yozing:\n\n"
-                   "<i>Masalan:\nTOPIK 1 ta test yechish\nAvtomaktabga borish\nApple Kor uchun Reels</i>")
+                   "<i>Masalan:\nTOPIK 1 ta test yechish\nAvtomaktabga borish 15:00\nDo'stim bilan uchrashuv 19:30</i>\n\n"
+                   "⏰ Vaqt yozsangiz, aynan o'sha soatda eslataman.")
 
 
 @router.callback_query(F.data == "addtask")
@@ -396,10 +414,14 @@ async def cb_tday(c: CallbackQuery, state: FSMContext):
     if not items:
         return await c.answer("Vazifa topilmadi")
     d = (now().date() + timedelta(days=int(c.data[5:]))).isoformat()
+    timed = 0
     for it in items:
-        DB.execute("INSERT INTO tasks(user_id, day, title) VALUES(?,?,?)", (c.from_user.id, d, it[:100]))
+        title, t = split_time(it)
+        timed += bool(t)
+        DB.execute("INSERT INTO tasks(user_id, day, title, remind) VALUES(?,?,?,?)", (c.from_user.id, d, title[:100], t))
     DB.commit()
-    await c.message.edit_text(f"✅ {len(items)} ta vazifa {'bugungi' if c.data.endswith('0') else 'ertangi'} rejaga qo'shildi.")
+    await c.message.edit_text(f"✅ {len(items)} ta vazifa {'bugungi' if c.data.endswith('0') else 'ertangi'} rejaga qo'shildi." +
+                              (f"\n⏰ {timed} tasiga vaqtida eslataman." if timed else ""))
     if c.data.endswith("0"):
         txt, kb = today_view(c.from_user.id)
         await c.message.answer(txt, reply_markup=kb)
@@ -454,14 +476,25 @@ async def cb_habit(c: CallbackQuery):
 @router.callback_query(F.data.startswith("t:"))
 async def cb_task(c: CallbackQuery):
     tid = int(c.data[2:])
-    DB.execute("UPDATE tasks SET done=1-done WHERE id=? AND user_id=?", (tid, c.from_user.id))
+    kb_rows = c.message.reply_markup.inline_keyboard if c.message.reply_markup else []
+    in_plan = any(btn.callback_data == "today" for row in kb_rows for btn in row)
+    if in_plan:
+        DB.execute("UPDATE tasks SET done=1-done WHERE id=? AND user_id=?", (tid, c.from_user.id))
+    else:  # eslatma xabaridagi "Bajardim"
+        DB.execute("UPDATE tasks SET done=1 WHERE id=? AND user_id=?", (tid, c.from_user.id))
     DB.commit()
-    txt, kb = today_view(c.from_user.id)
-    try:
-        await c.message.edit_text(txt, reply_markup=kb)
-    except Exception:
-        pass
-    await c.answer()
+    if in_plan:
+        txt, kb = today_view(c.from_user.id)
+        try:
+            await c.message.edit_text(txt, reply_markup=kb)
+        except Exception:
+            pass
+    else:
+        try:
+            await c.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
+    await c.answer("✅ Barakalla!")
 
 
 @router.callback_query(F.data.startswith("td:"))
@@ -676,6 +709,10 @@ async def tick(bot: Bot, n: datetime):
         kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Bajardim", callback_data=f"h:{h['id']}")]])
         await send_safe(bot, h["user_id"], f"⏰ <b>{h['title']}</b> vaqti keldi!" +
                         (f"\n🔥 {s} kunlik streakni uzmang!" if s else ""), kb)
+    for t in DB.execute("SELECT t.* FROM tasks t JOIN users u ON u.id=t.user_id "
+                        "WHERE u.notify=1 AND t.done=0 AND t.day=? AND t.remind=?", (d, hm)).fetchall():
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✅ Bajardim", callback_data=f"t:{t['id']}")]])
+        await send_safe(bot, t["user_id"], f"⏰ Eslatma: <b>{t['title']}</b>", kb)
     for u in DB.execute("SELECT * FROM users WHERE notify=1 AND morning=?", (hm,)).fetchall():
         done, total = day_stats(u["id"], d)
         if total:

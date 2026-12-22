@@ -26,7 +26,20 @@
    "ru": "📱 Samsung"
   }
  ],
- "products": [],
+ "products": [
+  {
+   "id": "iphone12pro256gb",
+   "category": "iphone",
+   "name": "iPhone 12 Pro",
+   "memory": "256GB",
+   "battery": "100%",
+   "color": "Graphite",
+   "price": "310$",
+   "image": "img/iphone12pro256gb.jpg",
+   "extra_uz": "UZIMEI ✓ · Sug'urta 3 oy · Kafolat 7 kun",
+   "extra_ru": "UZIMEI ✓ · Страховка 3 мес · Гарантия 7 дней"
+  }
+ ],
  "services": [
   {
    "uz": "🔋 Batareya almashtirish",

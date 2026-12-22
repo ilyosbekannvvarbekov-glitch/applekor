@@ -314,9 +314,9 @@
   },
   {
    "q_uz": "🔖 Sug'urta 3 oy nima?",
-   "a_uz": "Telefon olganingizdan keyin <b>3 oy</b> davomida u sug'urta bilan himoyalangan bo'ladi — bu kafolat talonining bir qismi, alohida pul to'lanmaydi.\n\nQaysi holatlar qoplanishini sotuvchidan so'rang 👇",
+   "a_uz": "Telefon olganingizdan keyin <b>3 oy</b> davomida sug'urta <b>barcha muammolarni</b> qoplaydi.\n\nAyb kimda ekani muhim emas — hatto telefonni <b>o'zingiz sindirib qo'ysangiz ham</b> sug'urta amal qiladi ✅\n\n⏳ Sug'urta xarid qilingan kundan boshlab 3 oy amal qiladi.",
    "q_ru": "🔖 Что такое страховка 3 месяца?",
-   "a_ru": "После покупки телефон <b>3 месяца</b> защищён страховкой — это часть гарантийного талона, отдельно платить не нужно.\n\nКакие случаи покрываются — уточните у продавца 👇"
+   "a_ru": "После покупки <b>3 месяца</b> страховка покрывает <b>любые проблемы</b>.\n\nНе важно, кто виноват — даже если вы <b>сами разбили</b> телефон, страховка действует ✅\n\n⏳ Страховка действует 3 месяца с даты покупки."
   },
   {
    "q_uz": "✅ Telefon qanday tekshiriladi?",
@@ -332,9 +332,9 @@
   },
   {
    "q_uz": "🚚 Boshqa viloyatlarga yetkazib berasizmi?",
-   "a_uz": "Viloyatlarga yuborish bo'yicha <b>sotuvchimizga yozing</b>: shahringizni ayting — yuborish imkoniyati, muddati va narxini aytib beradi 👇",
+   "a_uz": "Ha! O'zbekiston bo'ylab yetkazib berish <b>mutlaqo bepul</b> 🚚\n\n💰 Oldindan faqat <b>100 000 so'm</b> to'laysiz, telefon pulini esa telefon <b>qo'lingizga yetib borganda</b> to'laysiz.\n\nBuyurtma uchun sotuvchimizga yozing 👇",
    "q_ru": "🚚 Доставляете в другие регионы?",
-   "a_ru": "По доставке в регионы <b>напишите продавцу</b>: укажите ваш город — он расскажет о возможности, сроках и стоимости 👇"
+   "a_ru": "Да! Доставка по Узбекистану <b>полностью бесплатная</b> 🚚\n\n💰 Заранее оплачиваете только <b>100 000 сум</b>, а за телефон платите, когда он <b>будет у вас в руках</b>.\n\nДля заказа напишите продавцу 👇"
   }
  ]
 }

@@ -74,10 +74,10 @@ const L = (params.get('lang') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.u
 const TX = {
   uz: {slogan: "🇰🇷 Koreyadan, birinchi qo'ldan · 100% tekshirilgan", all: "Hammasi", search: "Qidirish: iPhone 13, 256GB...",
        mem: "Xotira", bat: "Batareya", color: "Rang", price: "Narx", ask: "Narxini so'rang", order: "🛒 Buyurtma berish",
-       empty: "Hech narsa topilmadi", sent: "Buyurtma yuborildi ✅"},
+       empty: "Hech narsa topilmadi", soon: "📱 Katalog yangilanmoqda. Tez orada yangi telefonlar qo'shiladi!", sent: "Buyurtma yuborildi ✅"},
   ru: {slogan: "🇰🇷 Из Кореи, первые руки · 100% проверены", all: "Все", search: "Поиск: iPhone 13, 256GB...",
        mem: "Память", bat: "Батарея", color: "Цвет", price: "Цена", ask: "Цену уточняйте", order: "🛒 Заказать",
-       empty: "Ничего не найдено", sent: "Заказ отправлен ✅"}
+       empty: "Ничего не найдено", soon: "📱 Каталог обновляется. Скоро добавим новые телефоны!", sent: "Заказ отправлен ✅"}
 }[L];
 document.getElementById('slogan').textContent = TX.slogan;
 document.getElementById('q').placeholder = TX.search;
@@ -97,7 +97,7 @@ function render() {
   const items = DATA.products.filter(p => (cat === 'all' || p.category === cat) &&
     (!q || `${p.name} ${p.memory} ${p.color}`.toLowerCase().includes(q)));
   const g = document.getElementById('grid');
-  if (!items.length) { g.innerHTML = `<div class="empty">${TX.empty}</div>`; return; }
+  if (!items.length) { g.innerHTML = `<div class="empty">${DATA.products.length ? TX.empty : TX.soon}</div>`; return; }
   g.innerHTML = items.map(p => {
     const first = (p['extra_' + L] || '').split(' · ')[0];
     const badge = /mavjud|наличии|karob|короб/i.test(first) ? `<span class="badge">${esc(first)}</span>` : '';

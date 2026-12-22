@@ -17,7 +17,8 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
-                           KeyboardButton, MenuButtonWebApp, Message, ReplyKeyboardMarkup, WebAppInfo)
+                           KeyboardButton, MenuButtonWebApp, Message, ReplyKeyboardMarkup,
+                           ReplyKeyboardRemove, WebAppInfo, BotCommand)
 
 BASE = Path(__file__).resolve().parent
 TZ = ZoneInfo("Asia/Tashkent")
@@ -127,6 +128,13 @@ MENU = ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
     [KeyboardButton(text=B_SETTINGS), KeyboardButton(text=B_HELP)],
 ])
 MENU_TEXTS = {B_TODAY, B_ADD, B_HABITS, B_REPORT, B_SETTINGS, B_HELP}
+
+
+def app_kb():
+    """Ilovani ochish tugmasi (inline)."""
+    if not WEBAPP_URL:
+        return None
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="📱 Ilovani ochish", web_app=WebAppInfo(url=WEBAPP_URL))]])
 
 TEMPLATES = {
     "topik": ("🇰🇷 TOPIK tayyorgarligi", [
@@ -309,7 +317,7 @@ async def cb_checksub(c: CallbackQuery, bot: Bot, state: FSMContext):
         DB.execute("UPDATE users SET subscribed=1 WHERE id=?", (c.from_user.id,))
         DB.commit()
         await c.message.delete()
-        await c.message.answer(WELCOME.format(name=c.from_user.first_name or "do'stim"), reply_markup=MENU)
+        await c.message.answer(WELCOME.format(name=c.from_user.first_name or "do'stim"), reply_markup=app_kb())
         await c.answer("✅ Rahmat!")
     else:
         await c.answer("Hali obuna bo'lmagansiz. Avval kanalga obuna bo'ling 🙂", show_alert=True)
@@ -331,14 +339,14 @@ class SetTime(StatesGroup):
 WELCOME = ("Assalomu alaykum, {name}! 👋\n\n<b>Rejam</b> — kunlik rejangiz va odatlaringizni nazorat qiluvchi yordamchi.\n\n"
            "📋 Har kuni reja tuzasiz va ✅ belgilaysiz\n🔁 Odatlar uchun 🔥 streak yig'iladi\n"
            "⏰ Belgilagan vaqtda eslataman\n📊 Har yakshanba haftalik hisobot\n\n"
-           "Boshlash uchun: 🔁 <b>Odatlarim</b> → 📦 <b>Shablonlar</b> (masalan, TOPIK) yoki ➕ <b>Vazifa qo'shish</b>.")
+           "👇 Boshlash uchun <b>📱 Ilovani ochish</b> tugmasini bosing va <b>Odatlar</b> bo'limidan shablon tanlang (masalan, TOPIK).\n\n"
+           "Tez buyruqlar: /bugun · /hisobot · /yordam")
 
 HELP = ("❓ <b>Qanday ishlatiladi</b>\n\n"
-        "📋 <b>Bugungi reja</b> — bugungi odat va vazifalar. Bosib ✅ qiling.\n"
-        "➕ <b>Vazifa qo'shish</b> — bir martalik ish. Bir nechta qatorda yozsangiz, har qator alohida vazifa bo'ladi.\n"
-        "🔁 <b>Odatlarim</b> — har kuni takrorlanadigan ishlar va ularning eslatma vaqti.\n"
-        "📊 <b>Hisobot</b> — oxirgi 7 kun natijasi.\n"
-        "⚙️ <b>Sozlamalar</b> — ertalabki reja va kechki xulosa vaqti.\n\n"
+        "📱 <b>Ilova</b> — hamma narsa shu yerda: bugungi reja, odatlar, hisobot, sozlamalar. "
+        "Pastdagi <b>📱 Rejam</b> tugmasi yoki «Ilovani ochish» orqali ochiladi.\n\n"
+        "⏰ <b>Eslatmalar</b> shu chatga keladi — «✅ Bajardim» tugmasini bosing.\n\n"
+        "Tez buyruqlar:\n/bugun — bugungi reja\n/hisobot — 7 kunlik natija\n/yordam — shu yordam\n\n"
         "💡 Maslahat: rejani katta qilmang. Har kuni 3–5 ta ish — uzoq muddatda eng ko'p natija beradi.")
 
 
@@ -346,10 +354,27 @@ HELP = ("❓ <b>Qanday ishlatiladi</b>\n\n"
 async def start(m: Message, state: FSMContext):
     await state.clear()
     ensure_user(m.from_user)
-    await m.answer(WELCOME.format(name=m.from_user.first_name or "do'stim"), reply_markup=MENU)
-    if WEBAPP_URL:
-        await m.answer("📱 Hammasini qulay ilovada boshqaring 👇", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📱 Rejam ilovasini ochish", web_app=WebAppInfo(url=WEBAPP_URL))]]))
+    await m.answer("👋", reply_markup=ReplyKeyboardRemove())
+    await m.answer(WELCOME.format(name=m.from_user.first_name or "do'stim"), reply_markup=app_kb())
+
+
+@router.message(Command("bugun"))
+async def cmd_today(m: Message, state: FSMContext):
+    await state.clear()
+    ensure_user(m.from_user)
+    txt, kb = today_view(m.from_user.id)
+    await m.answer(txt, reply_markup=kb)
+
+
+@router.message(Command("hisobot"))
+async def cmd_report(m: Message):
+    ensure_user(m.from_user)
+    await m.answer(report_text(m.from_user.id), reply_markup=app_kb())
+
+
+@router.message(Command("yordam", "help"))
+async def cmd_help(m: Message):
+    await m.answer(HELP, reply_markup=app_kb())
 
 
 @router.message(Command("stats"))
@@ -691,7 +716,7 @@ async def got_time(m: Message, state: FSMContext):
 @router.message(F.text)
 async def fallback(m: Message):
     ensure_user(m.from_user)
-    await m.answer("Menyudan tanlang 👇 yoki vazifa qo'shish uchun ➕ tugmasini bosing.", reply_markup=MENU)
+    await m.answer("📱 Rejangizni ilovada boshqaring yoki /bugun deb yozing 👇", reply_markup=app_kb())
 
 
 # ================= Eslatmalar =================
@@ -764,6 +789,12 @@ async def main():
         await start_api(bot, token, sys.modules[__name__])
     except Exception as e:
         logging.exception("Mini App API ishga tushmadi: %s", e)
+    try:
+        await bot.set_my_commands([BotCommand(command="bugun", description="📋 Bugungi reja"),
+                                   BotCommand(command="hisobot", description="📊 7 kunlik hisobot"),
+                                   BotCommand(command="yordam", description="❓ Yordam")])
+    except Exception as e:
+        logging.warning("Buyruqlar: %s", e)
     if WEBAPP_URL:
         try:
             await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="📱 Rejam", web_app=WebAppInfo(url=WEBAPP_URL)))

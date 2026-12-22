@@ -197,6 +197,8 @@ T = {
         "btn_sellers": "👤 Sotuvchilar",
         "btn_lang": "🌐 Tilni o'zgartirish",
         "btn_catalog": "🛍 Katalog (rasmlar bilan)",
+        "btn_faq": "❓ Savol-javob",
+        "faq_title": "❓ <b>Ko'p beriladigan savollar</b>\nSavolni tanlang 👇",
         "choose_cat": "Kategoriyani tanlang:",
         "choose_model": "Modelni tanlang:",
         "empty": "Hozircha bu bo'limda telefon yo'q. Tez orada qo'shiladi 🙌",
@@ -229,6 +231,8 @@ T = {
         "btn_sellers": "👤 Продавцы",
         "btn_lang": "🌐 Сменить язык",
         "btn_catalog": "🛍 Каталог (с фото)",
+        "btn_faq": "❓ Вопросы-ответы",
+        "faq_title": "❓ <b>Частые вопросы</b>\nВыберите вопрос 👇",
         "choose_cat": "Выберите категорию:",
         "choose_model": "Выберите модель:",
         "empty": "В этом разделе пока нет телефонов. Скоро добавим 🙌",
@@ -277,7 +281,7 @@ def main_kb(uid: int):
     return ReplyKeyboardMarkup(resize_keyboard=True, keyboard=top + [
         [KeyboardButton(text=t(uid, "btn_products")), KeyboardButton(text=t(uid, "btn_service"))],
         [KeyboardButton(text=t(uid, "btn_address")), KeyboardButton(text=t(uid, "btn_sellers"))],
-        [KeyboardButton(text=t(uid, "btn_lang"))],
+        [KeyboardButton(text=t(uid, "btn_faq")), KeyboardButton(text=t(uid, "btn_lang"))],
     ])
 
 
@@ -559,6 +563,38 @@ async def sellers(m: Message):
             line += f"\n   📞 {x['phone']}"
         lines.append(line)
     await m.answer("\n".join(lines), reply_markup=sellers_inline(uid))
+
+
+# ================= Savol-javob =================
+def faq_kb(uid: int):
+    L = lang_of(uid)
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=q[f"q_{L}"], callback_data=f"faq:{i}")] for i, q in enumerate(DATA.get("faq", []))])
+
+
+@router.message(F.text.in_(all_texts("btn_faq")))
+async def faq(m: Message):
+    await m.answer(t(m.from_user.id, "faq_title"), reply_markup=faq_kb(m.from_user.id))
+
+
+@router.callback_query(F.data == "faqs")
+async def faq_back(c: CallbackQuery):
+    await c.message.edit_text(t(c.from_user.id, "faq_title"), reply_markup=faq_kb(c.from_user.id))
+    await c.answer()
+
+
+@router.callback_query(F.data.startswith("faq:"))
+async def faq_item(c: CallbackQuery):
+    uid, L = c.from_user.id, lang_of(c.from_user.id)
+    items = DATA.get("faq", [])
+    i = int(c.data.split(":")[1])
+    if i >= len(items):
+        return await c.answer()
+    q = items[i]
+    kb = sellers_inline(uid)
+    rows = (list(kb.inline_keyboard) if kb else []) + [[InlineKeyboardButton(text=t(uid, "back"), callback_data="faqs")]]
+    await c.message.edit_text(f"<b>{q[f'q_{L}']}</b>\n\n{q[f'a_{L}']}", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await c.answer()
 
 
 # ================= ADMIN PANEL =================

@@ -304,5 +304,37 @@
    "role_uz": "Ulgurji (dilerlar uchun)",
    "role_ru": "Опт (для дилеров)"
   }
+ ],
+ "faq": [
+  {
+   "q_uz": "🛡 Kafolat bormi?",
+   "a_uz": "Ha. Har bir telefon <b>100% kafolat</b> bilan sotiladi.\n\nXarid paytida <b>kafolat taloni</b> beriladi: telefon qismlariga kafolat va <b>3 oy bepul sug'urta</b>.\n\nTalondagi aniq shartlarni sotuvchimiz tushuntirib beradi 👇",
+   "q_ru": "🛡 Есть гарантия?",
+   "a_ru": "Да. Каждый телефон продаётся со <b>100% гарантией</b>.\n\nПри покупке выдаётся <b>гарантийный талон</b>: гарантия на детали телефона и <b>3 месяца бесплатной страховки</b>.\n\nТочные условия талона объяснит продавец 👇"
+  },
+  {
+   "q_uz": "🔖 Sug'urta 3 oy nima?",
+   "a_uz": "Telefon olganingizdan keyin <b>3 oy</b> davomida u sug'urta bilan himoyalangan bo'ladi — bu kafolat talonining bir qismi, alohida pul to'lanmaydi.\n\nQaysi holatlar qoplanishini sotuvchidan so'rang 👇",
+   "q_ru": "🔖 Что такое страховка 3 месяца?",
+   "a_ru": "После покупки телефон <b>3 месяца</b> защищён страховкой — это часть гарантийного талона, отдельно платить не нужно.\n\nКакие случаи покрываются — уточните у продавца 👇"
+  },
+  {
+   "q_uz": "✅ Telefon qanday tekshiriladi?",
+   "a_uz": "Har bir telefon <b>iTool3</b> dasturida va qo'lda tekshiriladi: batareya holati, Face ID, kamera, ekran originalligi.\n\nHammasi <b>ko'z oldingizda</b> ko'rsatiladi.\n\n🎁 Boshqa joydan olgan telefoningizni ham <b>bepul</b> tekshirib beramiz.",
+   "q_ru": "✅ Как проверяется телефон?",
+   "a_ru": "Каждый телефон проверяется в программе <b>iTool3</b> и вручную: состояние батареи, Face ID, камера, оригинальность экрана.\n\nВсё показываем <b>при вас</b>.\n\n🎁 Телефон, купленный в другом месте, тоже проверим <b>бесплатно</b>."
+  },
+  {
+   "q_uz": "🇰🇷 \"Birinchi qo'l\" nima degani?",
+   "a_uz": "Telefon Koreyada bitta egada bo'lgan va <b>to'g'ridan-to'g'ri</b> bizga kelgan. O'rtada qayta sotuvchi yo'q.\n\n💾 Telefonlar UZIMEI'dan o'tkaziladi, bizning SIM-kartalar bilan ishlaydi.",
+   "q_ru": "🇰🇷 Что значит «первые руки»?",
+   "a_ru": "Телефон был у одного владельца в Корее и пришёл к нам <b>напрямую</b>, без перекупщиков.\n\n💾 Телефоны регистрируются в UZIMEI и работают с нашими SIM-картами."
+  },
+  {
+   "q_uz": "🚚 Boshqa viloyatlarga yetkazib berasizmi?",
+   "a_uz": "Viloyatlarga yuborish bo'yicha <b>sotuvchimizga yozing</b>: shahringizni ayting — yuborish imkoniyati, muddati va narxini aytib beradi 👇",
+   "q_ru": "🚚 Доставляете в другие регионы?",
+   "a_ru": "По доставке в регионы <b>напишите продавцу</b>: укажите ваш город — он расскажет о возможности, сроках и стоимости 👇"
+  }
  ]
 }

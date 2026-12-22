@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT, created TEXT
 CREATE TABLE IF NOT EXISTS habits(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, title TEXT,
     remind TEXT, created TEXT, active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS habit_log(habit_id INTEGER, day TEXT, PRIMARY KEY(habit_id, day));
+CREATE TABLE IF NOT EXISTS fb_map(admin_msg INTEGER PRIMARY KEY, user_id INTEGER);
 CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, day TEXT,
     title TEXT, done INTEGER DEFAULT 0);
 """)
@@ -145,6 +146,13 @@ MENU_TEXTS = {B_TODAY, B_ADD, B_HABITS, B_REPORT, B_SETTINGS, B_HELP}
 # Asosiy (qisqa) panel: qolgani mini ilovada
 SHORT_MENU = ReplyKeyboardMarkup(resize_keyboard=True, is_persistent=True, keyboard=[
     [KeyboardButton(text=B_REPORT), KeyboardButton(text=B_SETTINGS), KeyboardButton(text=B_HELP)]])
+
+
+def help_kb():
+    rows = [[InlineKeyboardButton(text="✉️ Muallifga yozish", callback_data="fb")]]
+    if WEBAPP_URL:
+        rows.append([InlineKeyboardButton(text="📱 Ilovani ochish", web_app=WebAppInfo(url=WEBAPP_URL))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def app_kb():
@@ -364,6 +372,7 @@ HELP = ("❓ <b>Qanday ishlatiladi</b>\n\n"
         "Pastdagi <b>📱 Rejam</b> tugmasi yoki «Ilovani ochish» orqali ochiladi.\n\n"
         "⏰ <b>Eslatmalar</b> shu chatga keladi — «✅ Bajardim» tugmasini bosing.\n\n"
         "Tez buyruqlar:\n/bugun — bugungi reja\n/hisobot — 7 kunlik natija\n/yordam — shu yordam\n\n"
+        "✉️ Taklif, savol yoki xato bo'lsa — «Muallifga yozish» tugmasini bosing.\n\n"
         "💡 Maslahat: rejani katta qilmang. Har kuni 3–5 ta ish — uzoq muddatda eng ko'p natija beradi.")
 
 
@@ -391,7 +400,7 @@ async def cmd_report(m: Message):
 
 @router.message(Command("yordam", "help"))
 async def cmd_help(m: Message):
-    await m.answer(HELP, reply_markup=app_kb())
+    await m.answer(HELP, reply_markup=help_kb())
 
 
 @router.message(Command("stats"))
@@ -402,6 +411,52 @@ async def stats(m: Message):
     act = DB.execute("SELECT COUNT(DISTINCT h.user_id) FROM habit_log l JOIN habits h ON h.id=l.habit_id "
                      "WHERE l.day>=?", ((now().date() - timedelta(days=7)).isoformat(),)).fetchone()[0]
     await m.answer(f"👥 Foydalanuvchilar: {n}\n🔥 Oxirgi 7 kunda faol: {act}")
+
+
+class Feedback(StatesGroup):
+    msg = State()
+
+
+@router.callback_query(F.data == "fb")
+async def fb_start(c: CallbackQuery, state: FSMContext):
+    await state.set_state(Feedback.msg)
+    await c.message.answer("✉️ Xabaringizni yozing: taklif, savol yoki topgan xatoingiz.\nRasm yoki ovozli xabar ham bo'ladi.\n\nBekor qilish: /bekor")
+    await c.answer()
+
+
+@router.message(Feedback.msg)
+async def fb_send(m: Message, state: FSMContext, bot: Bot):
+    await state.clear()
+    if m.text and m.text.startswith("/"):
+        return await m.answer("Bekor qilindi.")
+    if not ADMIN_ID:
+        return await m.answer("Hozircha xabar qabul qilinmayapti.")
+    u = m.from_user
+    head = (f"✉️ <b>Yangi xabar</b>\n👤 {u.full_name}" + (f" (@{u.username})" if u.username else "") +
+            f"\n🆔 <code>{u.id}</code>\n\n<i>Javob berish uchun shu xabarga yoki pastdagisiga Reply qiling.</i>")
+    try:
+        h = await bot.send_message(ADMIN_ID, head)
+        cp = await bot.copy_message(ADMIN_ID, m.chat.id, m.message_id)
+        DB.execute("INSERT OR REPLACE INTO fb_map VALUES(?,?)", (h.message_id, u.id))
+        DB.execute("INSERT OR REPLACE INTO fb_map VALUES(?,?)", (cp.message_id, u.id))
+        DB.commit()
+        await m.answer("✅ Xabaringiz yuborildi. Rahmat! Tez orada javob beramiz.")
+    except Exception as e:
+        logging.error("Feedback: %s", e)
+        await m.answer("Xabarni yuborib bo'lmadi, keyinroq urinib ko'ring.")
+
+
+@router.message(F.reply_to_message, F.from_user.id.func(lambda i: str(i) == ADMIN_ID))
+async def fb_reply(m: Message, bot: Bot):
+    row = DB.execute("SELECT user_id FROM fb_map WHERE admin_msg=?", (m.reply_to_message.message_id,)).fetchone()
+    if not row:
+        return await m.answer("Bu xabar foydalanuvchi xabariga bog'lanmagan. Kelgan xabarga Reply qiling.")
+    try:
+        await bot.send_message(row["user_id"], "✉️ <b>Muallifdan javob:</b>")
+        await bot.copy_message(row["user_id"], m.chat.id, m.message_id)
+        await m.answer("✅ Javob yuborildi.")
+    except Exception as e:
+        await m.answer(f"Yuborib bo'lmadi: {e}")
 
 
 class Broadcast(StatesGroup):
@@ -465,7 +520,7 @@ async def menu(m: Message, state: FSMContext):
     elif m.text == B_SETTINGS:
         await show_settings(m, uid)
     elif m.text == B_HELP:
-        await m.answer(HELP)
+        await m.answer(HELP, reply_markup=help_kb())
 
 
 async def ask_task(m: Message, state: FSMContext):

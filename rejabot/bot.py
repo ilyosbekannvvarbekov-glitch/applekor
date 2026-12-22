@@ -17,7 +17,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
-                           KeyboardButton, Message, ReplyKeyboardMarkup)
+                           KeyboardButton, MenuButtonWebApp, Message, ReplyKeyboardMarkup, WebAppInfo)
 
 BASE = Path(__file__).resolve().parent
 TZ = ZoneInfo("Asia/Tashkent")
@@ -37,7 +37,8 @@ def load_env():
 
 load_env()
 ADMIN_ID = os.environ.get("ADMIN_ID", "").strip()
-CHANNEL = os.environ.get("CHANNEL", "@anvarbekhovI").strip()  # majburiy obuna kanali ("" = o'chiq)
+CHANNEL = os.environ.get("CHANNEL", "@anvarbekhovI").strip()
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://167-71-39-68.sslip.io/").strip()  # majburiy obuna kanali ("" = o'chiq)
 
 # ================= Baza =================
 DB = sqlite3.connect(BASE / "rejam.db")
@@ -346,6 +347,9 @@ async def start(m: Message, state: FSMContext):
     await state.clear()
     ensure_user(m.from_user)
     await m.answer(WELCOME.format(name=m.from_user.first_name or "do'stim"), reply_markup=MENU)
+    if WEBAPP_URL:
+        await m.answer("📱 Hammasini qulay ilovada boshqaring 👇", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📱 Rejam ilovasini ochish", web_app=WebAppInfo(url=WEBAPP_URL))]]))
 
 
 @router.message(Command("stats"))
@@ -754,6 +758,17 @@ async def main():
         raise SystemExit("BOT_TOKEN yo'q (.env)")
     bot = Bot(token, default=DefaultBotProperties(parse_mode="HTML"))
     dp = Dispatcher()
+    try:
+        import sys
+        from api import start_api
+        await start_api(bot, token, sys.modules[__name__])
+    except Exception as e:
+        logging.exception("Mini App API ishga tushmadi: %s", e)
+    if WEBAPP_URL:
+        try:
+            await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="📱 Rejam", web_app=WebAppInfo(url=WEBAPP_URL)))
+        except Exception as e:
+            logging.warning("Menu tugmasi: %s", e)
     dp.message.outer_middleware(SubGate())
     dp.callback_query.outer_middleware(SubGate())
     dp.include_router(router)

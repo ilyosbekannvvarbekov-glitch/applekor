@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rejam</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0F1530; --card:#182044; --card2:#1F2952; --text:#F2F4FF; --muted:#9AA6CF;
+  --accent:#2EC4B6; --gold:#FFC846; --red:#FF6B6B; --line:rgba(255,255,255,.08);
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
+body{padding-bottom:84px}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 4px 10px;font-weight:600}
+.muted{color:var(--muted)}
+/* header */
+.hero{display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,#1C164E,#0A7882);border-radius:24px;padding:18px}
+.ring{--p:0;width:84px;height:84px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.15) 0)}
+.ring b{width:66px;height:66px;border-radius:50%;background:#16204a;display:grid;place-items:center;font-size:20px}
+.hero .t1{font-size:20px;font-weight:700}
+.hero .t2{color:#cfe9ea;margin-top:2px}
+/* cards */
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:8px;transition:transform .12s, opacity .2s}
+.item:active{transform:scale(.98)}
+.item.done{opacity:.6}
+.item.done .title{text-decoration:line-through}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);flex:none;display:grid;place-items:center;font-size:16px}
+.done .chk{background:var(--accent);border-color:var(--accent);color:#0F1530}
+.title{flex:1;min-width:0;word-wrap:break-word}
+.meta{font-size:13px;color:var(--muted);margin-top:2px}
+.badge{font-size:13px;color:var(--gold);white-space:nowrap}
+.x{background:none;border:0;color:var(--muted);font-size:18px;padding:4px 6px}
+.empty{background:var(--card);border-radius:var(--r);padding:18px;text-align:center;color:var(--muted)}
+/* forms */
+.add{background:var(--card);border-radius:var(--r);padding:12px;display:grid;gap:10px}
+input[type=text],input[type=time]{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:15px;outline:none}
+input[type=time]{color-scheme:dark}
+.row{display:flex;gap:8px;align-items:center}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;flex:1}
+.seg button{flex:1;border:0;background:none;color:var(--muted);padding:9px;border-radius:10px;font-size:14px}
+.seg button.on{background:var(--accent);color:#0F1530;font-weight:600}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;background:var(--gold);color:#1C164E}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn.wide{width:100%}
+/* templates */
+.tpl{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:8px}
+.tpl .n{font-weight:700;margin-bottom:6px}
+.tpl ul{margin:0 0 10px;padding-left:18px;color:var(--muted);font-size:14px}
+/* chart */
+.chart{display:flex;align-items:flex-end;gap:8px;height:150px;background:var(--card);border-radius:var(--r);padding:16px 12px 8px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar i{display:block;width:100%;border-radius:8px 8px 4px 4px;background:linear-gradient(var(--gold),var(--accent));min-height:4px}
+.bar span{font-size:12px;color:var(--muted)}
+.bar small{font-size:11px;color:var(--text)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.stat{background:var(--card);border-radius:var(--r);padding:14px}
+.stat b{font-size:22px;display:block}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(15,21,48,.96);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+nav button{flex:1;border:0;background:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px}
+nav button i{font-style:normal;font-size:22px}
+nav button.on{color:var(--gold)}
+.page{display:none}.page.on{display:block;animation:fade .2s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+/* sheet */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:9}
+.sheet.on{display:flex}
+.sheet .box{background:var(--card);width:100%;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.toggle{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:8px}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--card2);position:relative;border:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--accent)}.sw.on::after{left:23px}
+.gate{text-align:center;padding:60px 20px}
+.gate .big{font-size:56px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--card2);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="gate"><div class="big">⏳</div><p class="muted">Yuklanmoqda...</p></div></div>
+
+<nav id="nav" style="display:none">
+  <button data-p="today" class="on"><i>📋</i>Bugun</button>
+  <button data-p="habits"><i>🔁</i>Odatlar</button>
+  <button data-p="report"><i>📊</i>Hisobot</button>
+  <button data-p="settings"><i>⚙️</i>Sozlamalar</button>
+</nav>
+
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="box" id="sheetBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try{tg.setHeaderColor('#0F1530');tg.setBackgroundColor('#0F1530')}catch(e){} }
+const INIT = tg ? tg.initData : "";
+let S = null, page = "today", tomorrow = false;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const haptic = t => { try { tg.HapticFeedback.impactOccurred(t || "light") } catch(e){} };
+
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); setTimeout(()=>el.classList.remove("on"),1600); }
+
+async function api(path, body){
+  const r = await fetch("/api/" + path, {method: body ? "POST" : "GET",
+    headers: {"Content-Type":"application/json","X-Init-Data":INIT}, body: body ? JSON.stringify(body) : undefined});
+  if (r.status === 403) { const j = await r.json(); gate(j.channel); throw "sub"; }
+  if (!r.ok) throw "http " + r.status;
+  S = await r.json(); render(); return S;
+}
+
+function gate(ch){
+  $("#nav").style.display="none";
+  $("#app").innerHTML = `<div class="gate"><div class="big">📢</div>
+   <h3>Avval kanalimizga obuna bo'ling</h3><p class="muted">Rejam bepul. Faqat <b>${esc(ch)}</b> kanaliga obuna bo'lish kifoya.</p>
+   <p><button class="btn wide" onclick="tg.openTelegramLink('https://t.me/${esc(ch).replace('@','')}')">📢 Kanalga o'tish</button></p>
+   <p><button class="btn ghost wide" onclick="load()">✅ Obuna bo'ldim</button></p></div>`;
+}
+
+function load(){
+  if (!INIT) { $("#app").innerHTML = `<div class="gate"><div class="big">📱</div><p>Bu ilova Telegram ichida ochiladi.<br><b>@rejam_rivojlanamiz_bot</b></p></div>`; return; }
+  api("state").catch(e => { if (e !== "sub") $("#app").innerHTML = `<div class="gate"><div class="big">⚠️</div><p class="muted">Ulanishda xato. Qayta urinib ko'ring.</p><button class="btn" onclick="load()">🔄 Qayta</button></div>`; });
+}
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { page = b.dataset.p; haptic(); render(); window.scrollTo(0,0); });
+
+function render(){
+  if (!S) return;
+  $("#nav").style.display = "flex";
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.p === page));
+  $("#app").innerHTML = ({today, habits, report, settings})[page]();
+}
+
+/* ---------- Bugun ---------- */
+function today(){
+  const all = S.habits.length + S.tasks.length;
+  const done = S.habits.filter(h=>h.done).length + S.tasks.filter(t=>t.done).length;
+  const p = all ? Math.round(100*done/all) : 0;
+  const msg = !all ? "Bugun uchun reja tuzing 👇" : done===all ? "Barakalla, hammasi bajarildi! 🎉" : `Yana ${all-done} ta ish qoldi 💪`;
+  let h = `<div class="hero"><div class="ring" style="--p:${p}"><b>${p}%</b></div>
+    <div><div class="t1">${S.weekday}, ${S.date}</div><div class="t2">${done}/${all} bajarildi · ${msg}</div></div></div>`;
+  h += `<h2>🔁 Odatlar</h2>`;
+  h += S.habits.length ? S.habits.map(x => `<div class="item ${x.done?"done":""}" onclick="tHabit(${x.id})">
+      <div class="chk">${x.done?"✓":""}</div><div class="title">${esc(x.title)}${x.remind?`<div class="meta">⏰ ${x.remind}</div>`:""}</div>
+      ${x.streak?`<span class="badge">🔥${x.streak}</span>`:""}</div>`).join("")
+    : `<div class="empty">Odat yo'q. <a style="color:var(--gold)" onclick="page='habits';render()">Shablondan qo'shing →</a></div>`;
+  h += `<h2>✅ Vazifalar</h2>` + taskList(S.tasks);
+  h += addTaskForm();
+  if (S.tomorrow.length) h += `<h2>📅 Ertaga</h2>` + taskList(S.tomorrow);
+  return h;
+}
+function taskList(list){
+  if (!list.length) return `<div class="empty">Vazifa yo'q</div>`;
+  return list.map(t => `<div class="item ${t.done?"done":""}">
+    <div class="chk" onclick="tTask(${t.id})">${t.done?"✓":""}</div>
+    <div class="title" onclick="tTask(${t.id})">${esc(t.title)}${t.remind?`<div class="meta">⏰ ${t.remind}</div>`:""}</div>
+    <button class="x" onclick="dTask(${t.id})">✕</button></div>`).join("");
+}
+function addTaskForm(){
+  return `<div class="add" style="margin-top:8px">
+    <input type="text" id="tTitle" placeholder="Yangi vazifa..." maxlength="100" onkeydown="if(event.key==='Enter')addTask()">
+    <div class="row"><input type="time" id="tTime" style="flex:0 0 130px">
+      <div class="seg"><button class="${!tomorrow?"on":""}" onclick="tomorrow=false;render()">Bugun</button><button class="${tomorrow?"on":""}" onclick="tomorrow=true;render()">Ertaga</button></div></div>
+    <button class="btn wide" onclick="addTask()">➕ Qo'shish</button></div>`;
+}
+async function tHabit(id){ haptic("medium"); const h=S.habits.find(x=>x.id===id); await api("habit/toggle",{id}); if(h&&!h.done){const n=S.habits.find(x=>x.id===id); toast(n.streak>1?`🔥 ${n.streak} kun ketma-ket!`:"✅ Barakalla!"); try{tg.HapticFeedback.notificationOccurred("success")}catch(e){}} }
+async function tTask(id){ haptic(); await api("task/toggle",{id}); }
+async function dTask(id){ haptic(); await api("task/delete",{id}); toast("O'chirildi"); }
+async function addTask(){
+  const title=$("#tTitle").value.trim(); if(!title) return $("#tTitle").focus();
+  await api("task/add",{title, remind:$("#tTime").value||null, tomorrow}); haptic("medium");
+  toast(tomorrow?"📅 Ertangi rejaga qo'shildi":"✅ Qo'shildi");
+}
+
+/* ---------- Odatlar ---------- */
+function habits(){
+  let h = `<h2>🔁 Mening odatlarim</h2>`;
+  h += S.habits.length ? S.habits.map(x => `<div class="item" onclick="editHabit(${x.id})">
+      <div class="title">${esc(x.title)}<div class="meta">${x.remind?"⏰ "+x.remind:"🔕 eslatmasiz"}</div></div>
+      <span class="badge">${x.streak?"🔥"+x.streak:""}</span><span class="muted">›</span></div>`).join("")
+    : `<div class="empty">Hali odat yo'q</div>`;
+  h += `<h2>➕ Yangi odat</h2><div class="add">
+    <input type="text" id="hTitle" placeholder="Masalan: 🎧 Ingliz tili 20 daqiqa" maxlength="80">
+    <div class="row"><span class="muted" style="flex:1">⏰ Har kuni eslatish</span><input type="time" id="hTime" style="flex:0 0 130px"></div>
+    <button class="btn wide" onclick="addHabit()">➕ Odat qo'shish</button></div>`;
+  h += `<h2>📦 Tayyor shablonlar</h2>` + S.templates.map(t => `<div class="tpl"><div class="n">${esc(t.name)}</div>
+    <ul>${t.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>
+    <button class="btn ghost wide" onclick="addTpl('${t.key}')">Qo'shish</button></div>`).join("");
+  return h;
+}
+async function addHabit(){
+  const title=$("#hTitle").value.trim(); if(!title) return $("#hTitle").focus();
+  await api("habit/add",{title, remind:$("#hTime").value||null}); haptic("medium"); toast("✅ Odat qo'shildi");
+}
+async function addTpl(key){ await api("template",{key}); haptic("medium"); toast("✅ Shablon qo'shildi"); }
+function editHabit(id){
+  const x=S.habits.find(h=>h.id===id); if(!x) return;
+  $("#sheetBox").innerHTML = `<div style="font-weight:700;font-size:17px">${esc(x.title)}</div>
+    <div class="muted">🔥 ${x.streak} kun ketma-ket</div>
+    <div class="row"><span style="flex:1">⏰ Eslatma vaqti</span><input type="time" id="eTime" value="${x.remind||""}" style="flex:0 0 130px"></div>
+    <button class="btn wide" onclick="saveHabit(${id})">Saqlash</button>
+    <button class="btn ghost wide" onclick="saveHabit(${id},true)">🔕 Eslatmani o'chirish</button>
+    <button class="btn ghost wide" style="color:var(--red)" onclick="delHabit(${id})">🗑 Odatni o'chirish</button>`;
+  $("#sheet").classList.add("on");
+}
+function closeSheet(){ $("#sheet").classList.remove("on"); }
+async function saveHabit(id,off){ await api("habit/update",{id, remind: off?null:($("#eTime").value||null)}); closeSheet(); toast("✅ Saqlandi"); }
+async function delHabit(id){
+  const go = () => api("habit/delete",{id}).then(()=>{closeSheet();toast("O'chirildi")});
+  if (tg && tg.showConfirm) tg.showConfirm("Odatni o'chirasizmi?", ok => ok && go()); else if (confirm("Odatni o'chirasizmi?")) go();
+}
+
+/* ---------- Hisobot ---------- */
+function report(){
+  const w=S.week, D=w.reduce((a,b)=>a+b.done,0), T=w.reduce((a,b)=>a+b.total,0);
+  const pct=d=>d.total?Math.round(100*d.done/d.total):0;
+  const withPlan=w.filter(d=>d.total);
+  const best=withPlan.reduce((a,b)=>!a||pct(b)>pct(a)?b:a,null), worst=withPlan.reduce((a,b)=>!a||pct(b)<pct(a)?b:a,null);
+  const topStreak=S.habits.reduce((a,b)=>Math.max(a,b.streak),0);
+  let h=`<h2>📊 Oxirgi 7 kun</h2><div class="chart">${w.map(d=>`<div class="bar"><small>${d.total?pct(d)+"%":""}</small>
+     <i style="height:${Math.max(3,pct(d))}%;${d.total?"":"opacity:.25"}"></i><span>${d.day}</span></div>`).join("")}</div>
+    <div class="stats"><div class="stat"><span class="muted">Umumiy</span><b>${T?Math.round(100*D/T):0}%</b><span class="muted">${D}/${T} ish</span></div>
+    <div class="stat"><span class="muted">Eng uzun streak</span><b>🔥 ${topStreak}</b><span class="muted">kun</span></div>
+    ${best&&worst&&pct(best)!==pct(worst)?`<div class="stat"><span class="muted">💪 Eng yaxshi</span><b>${best.day}</b><span class="muted">${pct(best)}%</span></div>
+    <div class="stat"><span class="muted">⚠️ Eng zaif</span><b>${worst.day}</b><span class="muted">${pct(worst)}%</span></div>`:""}</div>`;
+  if (S.habits.length) h+=`<h2>🔥 Streaklar</h2>`+S.habits.map(x=>`<div class="item"><div class="title">${esc(x.title)}</div><span class="badge">🔥 ${x.streak}</span></div>`).join("");
+  const p=T?100*D/T:0;
+  h+=`<div class="empty" style="margin-top:12px">${!T?"Reja tuzing — natijalar shu yerda chiqadi 📈":p>=80?"🏆 Ajoyib hafta, shu tempni saqlang!":p>=50?"👍 Yaxshi! Zaif kunlarga e'tibor bering.":"💡 Rejani kichikroq qiling: kam, lekin har kuni."}</div>`;
+  return h;
+}
+
+/* ---------- Sozlamalar ---------- */
+function settings(){
+  const s=S.settings;
+  return `<h2>🔔 Eslatmalar</h2>
+   <div class="toggle"><span>Eslatmalar yoqilgan</span><button class="sw ${s.notify?"on":""}" onclick="setS({notify:${!s.notify}})"></button></div>
+   <div class="toggle"><span>🌅 Ertalabki reja</span><input type="time" value="${s.morning}" style="width:130px" onchange="setS({morning:this.value})"></div>
+   <div class="toggle"><span>🌙 Kechki xulosa</span><input type="time" value="${s.evening}" style="width:130px" onchange="setS({evening:this.value})"></div>
+   <p class="muted" style="margin:4px">📊 Yakshanba kechqurun haftalik hisobot keladi.</p>
+   <h2>💛 Rejam</h2>
+   <button class="btn wide" onclick="share()">📤 Do'stlarga ulashish</button>
+   <p class="muted" style="text-align:center;margin-top:16px">Har kuni bir qadam oldinga 🚀</p>`;
+}
+async function setS(b){ await api("settings",b); haptic(); toast("✅ Saqlandi"); }
+function share(){
+  const url="https://t.me/rejam_rivojlanamiz_bot", text="📋 Kunlik reja, odatlar va eslatmalar — bepul bot. Men ishlatyapman, sen ham sinab ko'r!";
+  const link=`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  tg ? tg.openTelegramLink(link) : window.open(link);
+}
+load();
+</script>
+</body>
+</html>

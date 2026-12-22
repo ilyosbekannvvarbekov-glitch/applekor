@@ -4,7 +4,10 @@ C=${1:-main}
 R=https://raw.githubusercontent.com/ilyosbekannvvarbekov-glitch/applekor/$C/rejabot
 D=/opt/rejam
 mkdir -p $D && cd $D || exit 1
-curl -fsSL "$R/bot.py" -o bot.py.new && mv bot.py.new bot.py || { echo "❌ Kod yuklanmadi"; exit 1; }
+mkdir -p web
+for f in bot.py api.py web/index.html; do
+  curl -fsSL "$R/$f" -o "$f.new" && mv "$f.new" "$f" || { echo "❌ $f yuklanmadi"; exit 1; }
+done
 PY=/opt/applekor/venv/bin/python
 if [ ! -s .env ] || ! grep -q "^BOT_TOKEN=." .env; then
   echo ""
@@ -24,7 +27,7 @@ WorkingDirectory=$D
 ExecStart=$PY $D/bot.py
 Restart=always
 RestartSec=5
-MemoryMax=200M
+MemoryMax=220M
 [Install]
 WantedBy=multi-user.target
 UNIT

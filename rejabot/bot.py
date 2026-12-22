@@ -128,6 +128,9 @@ MENU = ReplyKeyboardMarkup(resize_keyboard=True, keyboard=[
     [KeyboardButton(text=B_SETTINGS), KeyboardButton(text=B_HELP)],
 ])
 MENU_TEXTS = {B_TODAY, B_ADD, B_HABITS, B_REPORT, B_SETTINGS, B_HELP}
+# Asosiy (qisqa) panel: qolgani mini ilovada
+SHORT_MENU = ReplyKeyboardMarkup(resize_keyboard=True, is_persistent=True, keyboard=[
+    [KeyboardButton(text=B_REPORT), KeyboardButton(text=B_SETTINGS), KeyboardButton(text=B_HELP)]])
 
 
 def app_kb():
@@ -354,7 +357,7 @@ HELP = ("❓ <b>Qanday ishlatiladi</b>\n\n"
 async def start(m: Message, state: FSMContext):
     await state.clear()
     ensure_user(m.from_user)
-    await m.answer("👋", reply_markup=ReplyKeyboardRemove())
+    await m.answer("👋", reply_markup=SHORT_MENU)
     await m.answer(WELCOME.format(name=m.from_user.first_name or "do'stim"), reply_markup=app_kb())
 
 

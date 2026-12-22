@@ -23,6 +23,18 @@
    "image": "img/iphone12pro256gb.jpg",
    "extra_uz": "UZIMEI ✓ · Sug'urta 3 oy · Kafolat 7 kun",
    "extra_ru": "UZIMEI ✓ · Страховка 3 мес · Гарантия 7 дней"
+  },
+  {
+   "id": "iphone12pro128gb",
+   "category": "iphone",
+   "name": "iPhone 12 Pro",
+   "memory": "128GB",
+   "battery": "76%",
+   "color": "Graphite",
+   "price": "270$",
+   "image": "img/iphone12pro128gb.jpg",
+   "extra_uz": "UZIMEI ✓ · Sug'urta 3 oy · Kafolat 7 kun",
+   "extra_ru": "UZIMEI ✓ · Страховка 3 мес · Гарантия 7 дней"
   }
  ]
 }

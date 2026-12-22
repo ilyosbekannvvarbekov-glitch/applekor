@@ -137,9 +137,10 @@ WEBAPP_URL = os.environ.get("WEBAPP_URL", "").strip()
 GH_TOKEN = os.environ.get("GH_TOKEN", "").strip()
 GH_REPO = os.environ.get("GH_REPO", "").strip()
 ADMIN_CHAT_ID = os.environ.get("ADMIN_CHAT_ID", "").strip()
+# Buyurtmalar boradigan chatlar: vergul bilan bir nechta ID yozish mumkin
+ORDER_CHATS = [x.strip() for x in ADMIN_CHAT_ID.split(",") if x.strip()]
 ADMIN_IDS = {x.strip() for x in os.environ.get("ADMIN_IDS", "").split(",") if x.strip()}
-if ADMIN_CHAT_ID and not ADMIN_CHAT_ID.startswith("-"):
-    ADMIN_IDS.add(ADMIN_CHAT_ID)
+ADMIN_IDS.update(x for x in ORDER_CHATS if not x.startswith("-"))
 
 
 def is_admin(uid: int) -> bool:
@@ -468,10 +469,11 @@ async def send_order(bot: Bot, m_user, pid: str, phone: str):
     who = f"@{m_user.username}" if m_user.username else m_user.full_name
     txt = (f"🛒 <b>Yangi buyurtma</b>\n\n📱 {item}\n👤 {who}\n📞 {phone}\n"
            f"🌐 Til: {lang_of(m_user.id)}\n🆔 <a href=\"tg://user?id={m_user.id}\">{m_user.id}</a>")
-    try:
-        await bot.send_message(ADMIN_CHAT_ID, txt)
-    except Exception as e:
-        logging.error("Adminga yuborib bo'lmadi: %s", e)
+    for chat in ORDER_CHATS:
+        try:
+            await bot.send_message(chat, txt)
+        except Exception as e:
+            logging.error("Adminga (%s) yuborib bo'lmadi: %s", chat, e)
 
 
 @router.callback_query(F.data.startswith("order:"))

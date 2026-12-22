@@ -31,7 +31,7 @@ UNIT
 systemctl daemon-reload
 systemctl enable -q rejam
 systemctl restart rejam
-sleep 7
+sleep 12
 if systemctl is-active -q rejam && journalctl -u rejam -n 20 --no-pager | grep -q "Run polling"; then
   echo "✅✅✅ REJAM BOTI ISHLAYAPTI!"
 else

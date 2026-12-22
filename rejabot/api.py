@@ -48,7 +48,7 @@ def state(uid: int):
         "today": d, "date": B.now().strftime("%d.%m.%Y"),
         "weekday": names[B.now().weekday()],
         "habits": hs, "tasks": tl(d), "tomorrow": tl(tomorrow), "week": week,
-        "settings": {"morning": u["morning"], "evening": u["evening"], "notify": bool(u["notify"])},
+        "settings": {"morning": u["morning"], "evening": u["evening"], "notify": bool(u["notify"]), "tips": bool(u["tips"])},
         "templates": [{"key": k, "name": v[0], "items": [t for t, _ in v[1]]} for k, v in B.TEMPLATES.items()],
     }
 
@@ -167,6 +167,8 @@ def make_app(bot, token: str):
                 t = B.valid_time(str(b[k]))
                 if t:
                     B.DB.execute(f"UPDATE users SET {k}=? WHERE id=?", (t, uid))
+        if "tips" in b:
+            B.DB.execute("UPDATE users SET tips=? WHERE id=?", (1 if b["tips"] else 0, uid))
         if "notify" in b:
             B.DB.execute("UPDATE users SET notify=? WHERE id=?", (1 if b["notify"] else 0, uid))
         B.DB.commit()

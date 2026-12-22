@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id I
     title TEXT, done INTEGER DEFAULT 0);
 """)
 for _sql in ("ALTER TABLE users ADD COLUMN subscribed INTEGER DEFAULT 0",
-             "ALTER TABLE tasks ADD COLUMN remind TEXT"):
+             "ALTER TABLE tasks ADD COLUMN remind TEXT",
+             "ALTER TABLE users ADD COLUMN tips INTEGER DEFAULT 1"):
     try:
         DB.execute(_sql)
     except sqlite3.OperationalError:
@@ -110,6 +111,19 @@ def day_stats(uid, day: str):
     ts = tasks(uid, day)
     done += sum(t["done"] for t in ts)
     return done, len(hs) + len(ts)
+
+
+def tip_of_day() -> str:
+    try:
+        from tips import TIPS
+    except Exception:
+        return ""
+    return TIPS[now().date().toordinal() % len(TIPS)] if TIPS else ""
+
+
+def with_tip(u, text: str) -> str:
+    t = tip_of_day() if u["tips"] else ""
+    return text + (f"\n\n💡 <b>Kun maslahati:</b> {t}" if t else "")
 
 
 def bar(done, total, width=10) -> str:
@@ -388,6 +402,44 @@ async def stats(m: Message):
     act = DB.execute("SELECT COUNT(DISTINCT h.user_id) FROM habit_log l JOIN habits h ON h.id=l.habit_id "
                      "WHERE l.day>=?", ((now().date() - timedelta(days=7)).isoformat(),)).fetchone()[0]
     await m.answer(f"👥 Foydalanuvchilar: {n}\n🔥 Oxirgi 7 kunda faol: {act}")
+
+
+class Broadcast(StatesGroup):
+    msg = State()
+
+
+@router.message(Command("xabar"))
+async def bc_start(m: Message, state: FSMContext):
+    if str(m.from_user.id) != ADMIN_ID:
+        return
+    n = DB.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    await state.set_state(Broadcast.msg)
+    await m.answer(f"📣 Barcha foydalanuvchilarga ({n} kishi) yuboriladigan xabarni yuboring: matn, rasm yoki video.\n"
+                   "Bekor qilish: /bekor")
+
+
+@router.message(Command("bekor"))
+async def bc_cancel(m: Message, state: FSMContext):
+    await state.clear()
+    await m.answer("Bekor qilindi.")
+
+
+@router.message(Broadcast.msg)
+async def bc_send(m: Message, state: FSMContext, bot: Bot):
+    if str(m.from_user.id) != ADMIN_ID:
+        return
+    await state.clear()
+    ids = [r[0] for r in DB.execute("SELECT id FROM users").fetchall()]
+    await m.answer(f"⏳ {len(ids)} kishiga yuborilmoqda...")
+    ok = 0
+    for uid in ids:
+        try:
+            await bot.copy_message(uid, m.chat.id, m.message_id)
+            ok += 1
+        except Exception:
+            pass
+        await asyncio.sleep(0.05)
+    await m.answer(f"✅ Yuborildi: {ok}/{len(ids)}")
 
 
 @router.message(Command("id"))
@@ -674,9 +726,20 @@ async def show_settings(m: Message, uid):
         [InlineKeyboardButton(text=f"🌙 Kechki xulosa: {u['evening']}", callback_data="set:evening")],
         [InlineKeyboardButton(text=("🔔 Eslatmalar: yoqilgan" if u["notify"] else "🔕 Eslatmalar: o'chirilgan"),
                               callback_data="set:notify")],
+        [InlineKeyboardButton(text=("💡 Kun maslahati: yoqilgan" if u["tips"] else "💡 Kun maslahati: o'chirilgan"),
+                              callback_data="set:tips")],
     ])
-    await m.answer("⚙️ <b>Sozlamalar</b>\n\n🌅 Ertalab — bugungi rejani yuboraman\n🌙 Kechqurun — kun xulosasi\n"
+    await m.answer("⚙️ <b>Sozlamalar</b>\n\n🌅 Ertalab — bugungi reja va kun maslahati\n🌙 Kechqurun — kun xulosasi\n"
                    "📊 Yakshanba kechqurun — haftalik hisobot", reply_markup=kb)
+
+
+@router.callback_query(F.data == "set:tips")
+async def cb_tips(c: CallbackQuery):
+    DB.execute("UPDATE users SET tips=1-tips WHERE id=?", (c.from_user.id,))
+    DB.commit()
+    await c.message.delete()
+    await show_settings(c.message, c.from_user.id)
+    await c.answer()
 
 
 @router.callback_query(F.data == "set:notify")
@@ -749,9 +812,9 @@ async def tick(bot: Bot, n: datetime):
         done, total = day_stats(u["id"], d)
         if total:
             txt, kb = today_view(u["id"])
-            await send_safe(bot, u["id"], "🌅 Xayrli tong! Bugungi rejangiz:\n\n" + txt, kb)
+            await send_safe(bot, u["id"], with_tip(u, "🌅 Xayrli tong! Bugungi rejangiz:\n\n" + txt), kb)
         else:
-            await send_safe(bot, u["id"], "🌅 Xayrli tong! Bugun uchun reja tuzing: ➕ <b>Vazifa qo'shish</b>")
+            await send_safe(bot, u["id"], with_tip(u, "🌅 Xayrli tong! Bugun uchun rejangizni ilovada tuzing 📱"), app_kb())
     for u in DB.execute("SELECT * FROM users WHERE notify=1 AND evening=?", (hm,)).fetchall():
         done, total = day_stats(u["id"], d)
         if n.weekday() == 6:

@@ -5,7 +5,7 @@ R=https://raw.githubusercontent.com/ilyosbekannvvarbekov-glitch/applekor/$C/reja
 D=/opt/rejam
 mkdir -p $D && cd $D || exit 1
 mkdir -p web
-for f in bot.py api.py web/index.html; do
+for f in bot.py api.py tips.py web/index.html; do
   curl -fsSL "$R/$f" -o "$f.new" && mv "$f.new" "$f" || { echo "❌ $f yuklanmadi"; exit 1; }
 done
 PY=/opt/applekor/venv/bin/python

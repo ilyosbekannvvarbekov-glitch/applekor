@@ -238,6 +238,7 @@ function settings(){
   const s=S.settings;
   return `<h2>🔔 Eslatmalar</h2>
    <div class="toggle"><span>Eslatmalar yoqilgan</span><button class="sw ${s.notify?"on":""}" onclick="setS({notify:${!s.notify}})"></button></div>
+   <div class="toggle"><span>💡 Kun maslahati</span><button class="sw ${s.tips?"on":""}" onclick="setS({tips:${!s.tips}})"></button></div>
    <div class="toggle"><span>🌅 Ertalabki reja</span><input type="time" value="${s.morning}" style="width:130px" onchange="setS({morning:this.value})"></div>
    <div class="toggle"><span>🌙 Kechki xulosa</span><input type="time" value="${s.evening}" style="width:130px" onchange="setS({evening:this.value})"></div>
    <p class="muted" style="margin:4px">📊 Yakshanba kechqurun haftalik hisobot keladi.</p>

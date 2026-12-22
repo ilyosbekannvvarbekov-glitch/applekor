@@ -36,6 +36,7 @@ def load_env():
 
 load_env()
 ADMIN_ID = os.environ.get("ADMIN_ID", "").strip()
+CHANNEL = os.environ.get("CHANNEL", "@anvarbekhovI").strip()  # majburiy obuna kanali ("" = o'chiq)
 
 # ================= Baza =================
 DB = sqlite3.connect(BASE / "rejam.db")
@@ -49,6 +50,10 @@ CREATE TABLE IF NOT EXISTS habit_log(habit_id INTEGER, day TEXT, PRIMARY KEY(hab
 CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, day TEXT,
     title TEXT, done INTEGER DEFAULT 0);
 """)
+try:
+    DB.execute("ALTER TABLE users ADD COLUMN subscribed INTEGER DEFAULT 0")
+except sqlite3.OperationalError:
+    pass
 DB.commit()
 
 
@@ -231,8 +236,65 @@ def valid_time(s: str):
         return None
 
 
+# ================= Majburiy obuna =================
+GATE_TEXT = ("👋 Botdan bepul foydalanish uchun avval kanalimizga obuna bo'ling:\n\n"
+             "📢 {ch}\n\nObuna bo'lgach, <b>✅ Obuna bo'ldim</b> tugmasini bosing.")
+
+
+def gate_kb():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📢 Kanalga o'tish", url=f"https://t.me/{CHANNEL.lstrip('@')}")],
+        [InlineKeyboardButton(text="✅ Obuna bo'ldim", callback_data="checksub")]])
+
+
+async def is_member(bot: Bot, uid: int) -> bool:
+    if not CHANNEL:
+        return True
+    try:
+        m = await bot.get_chat_member(CHANNEL, uid)
+        return m.status in ("member", "administrator", "creator") or getattr(m, "is_member", False)
+    except Exception as e:
+        logging.warning("Obunani tekshirib bo'lmadi (bot kanalda adminmi?): %s", e)
+        return True  # tekshirib bo'lmasa, foydalanuvchini to'xtatmaymiz
+
+
+class SubGate:
+    """Yumshoq variant: obuna faqat birinchi marta talab qilinadi."""
+    async def __call__(self, handler, event, data):
+        u = getattr(event, "from_user", None)
+        if not u or not CHANNEL:
+            return await handler(event, data)
+        if isinstance(event, CallbackQuery) and event.data == "checksub":
+            return await handler(event, data)
+        row = DB.execute("SELECT subscribed FROM users WHERE id=?", (u.id,)).fetchone()
+        if row and row["subscribed"]:
+            return await handler(event, data)
+        if str(u.id) == ADMIN_ID or await is_member(data["bot"], u.id):
+            DB.execute("INSERT OR IGNORE INTO users(id, name, created) VALUES(?,?,?)", (u.id, u.full_name, today()))
+            DB.execute("UPDATE users SET subscribed=1 WHERE id=?", (u.id,))
+            DB.commit()
+            return await handler(event, data)
+        target = event.message if isinstance(event, CallbackQuery) else event
+        await target.answer(GATE_TEXT.format(ch=CHANNEL), reply_markup=gate_kb())
+        if isinstance(event, CallbackQuery):
+            await event.answer()
+
+
 # ================= Handlerlar =================
 router = Router()
+
+
+@router.callback_query(F.data == "checksub")
+async def cb_checksub(c: CallbackQuery, bot: Bot, state: FSMContext):
+    if await is_member(bot, c.from_user.id):
+        ensure_user(c.from_user)
+        DB.execute("UPDATE users SET subscribed=1 WHERE id=?", (c.from_user.id,))
+        DB.commit()
+        await c.message.delete()
+        await c.message.answer(WELCOME.format(name=c.from_user.first_name or "do'stim"), reply_markup=MENU)
+        await c.answer("✅ Rahmat!")
+    else:
+        await c.answer("Hali obuna bo'lmagansiz. Avval kanalga obuna bo'ling 🙂", show_alert=True)
 
 
 class AddTask(StatesGroup):
@@ -624,7 +686,8 @@ async def tick(bot: Bot, n: datetime):
     for u in DB.execute("SELECT * FROM users WHERE notify=1 AND evening=?", (hm,)).fetchall():
         done, total = day_stats(u["id"], d)
         if n.weekday() == 6:
-            await send_safe(bot, u["id"], "📊 <b>Haftalik hisobot</b>\n\n" + report_text(u["id"]))
+            extra = "" if await is_member(bot, u["id"]) else f"\n\n📢 Kanalimizni kuzatib boring: {CHANNEL}"
+            await send_safe(bot, u["id"], "📊 <b>Haftalik hisobot</b>\n\n" + report_text(u["id"]) + extra)
         elif total:
             left = total - done
             msg = (f"🌙 Kun xulosasi: {done}/{total} bajarildi\n{bar(done, total)}\n\n" +
@@ -654,6 +717,8 @@ async def main():
         raise SystemExit("BOT_TOKEN yo'q (.env)")
     bot = Bot(token, default=DefaultBotProperties(parse_mode="HTML"))
     dp = Dispatcher()
+    dp.message.outer_middleware(SubGate())
+    dp.callback_query.outer_middleware(SubGate())
     dp.include_router(router)
     asyncio.create_task(scheduler(bot))
     await dp.start_polling(bot)
